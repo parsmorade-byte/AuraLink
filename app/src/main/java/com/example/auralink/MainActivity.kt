@@ -5,57 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.PowerSettingsNew
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,12 +30,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 
-enum class Screen { Home, Servers, Settings }
-enum class Conn { Disconnected, Connecting, Connected }
+enum class Screen { HOME, SERVERS, SETTINGS }
+enum class Conn { OFF, CONNECTING, ON }
 
 data class Server(val flag: String, val city: String, val country: String, val ping: Int)
 
-val servers = listOf(
+val serverList = listOf(
     Server("🇩🇪", "Frankfurt", "Germany", 28),
     Server("🇳🇱", "Amsterdam", "Netherlands", 34),
     Server("🇬🇧", "London", "United Kingdom", 41),
@@ -85,7 +45,7 @@ val servers = listOf(
     Server("🇯🇵", "Tokyo", "Japan", 142),
 )
 
-private val DarkScheme = darkColorScheme(
+val DarkScheme = darkColorScheme(
     primary = Color(0xFF5EEAD4),
     tertiary = Color(0xFFFFB86B),
     background = Color(0xFF0B0F1A),
@@ -107,59 +67,53 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun AuraLinkApp() {
     var darkMode by remember { mutableStateOf(true) }
-    var screen by remember { mutableStateOf(Screen.Home) }
-    var conn by remember { mutableStateOf(Conn.Disconnected) }
-    var server by remember { mutableStateOf(servers[0]) }
+    var screen by remember { mutableStateOf(Screen.HOME) }
+    var conn by remember { mutableStateOf(Conn.OFF) }
+    var server by remember { mutableStateOf(serverList[0]) }
     var seconds by remember { mutableLongStateOf(0L) }
 
     // Simulates connection states and the timer. No real VPN is created.
     LaunchedEffect(conn) {
-        when (conn) {
-            Conn.Connecting -> {
-                delay(2500)
-                conn = Conn.Connected
+        if (conn == Conn.CONNECTING) {
+            delay(2500)
+            conn = Conn.ON
+        }
+        if (conn == Conn.ON) {
+            seconds = 0L
+            while (true) {
+                delay(1000)
+                seconds++
             }
-            Conn.Connected -> {
-                seconds = 0L
-                while (true) {
-                    delay(1000)
-                    seconds++
-                }
-            }
-            Conn.Disconnected -> {
-                seconds = 0L
-            }
+        }
+        if (conn == Conn.OFF) {
+            seconds = 0L
         }
     }
 
-    BackHandler(enabled = screen != Screen.Home) { screen = Screen.Home }
+    BackHandler(enabled = screen != Screen.HOME) { screen = Screen.HOME }
 
-    MaterialTheme(
-        colorScheme = if (darkMode) DarkScheme else lightColorScheme(),
-    ) {
+    MaterialTheme(colorScheme = if (darkMode) DarkScheme else lightColorScheme()) {
         when (screen) {
-            Screen.Home -> HomeScreen(
+            Screen.HOME -> HomeScreen(
                 conn = conn,
                 seconds = seconds,
                 server = server,
-                onToggle = {
-                    conn = if (conn == Conn.Disconnected) Conn.Connecting else Conn.Disconnected
-                },
-                onServers = { screen = Screen.Servers },
-                onSettings = { screen = Screen.Settings },
+                onToggle = { conn = if (conn == Conn.OFF) Conn.CONNECTING else Conn.OFF },
+                onServers = { screen = Screen.SERVERS },
+                onSettings = { screen = Screen.SETTINGS },
             )
-            Screen.Servers -> ServersScreen(
+            Screen.SERVERS -> ServersScreen(
                 selected = server,
-                onSelect = {
-                    server = it
-                    screen = Screen.Home
+                onSelect = { chosen ->
+                    server = chosen
+                    screen = Screen.HOME
                 },
-                onBack = { screen = Screen.Home },
+                onBack = { screen = Screen.HOME },
             )
-            Screen.Settings -> SettingsScreen(
+            Screen.SETTINGS -> SettingsScreen(
                 darkMode = darkMode,
                 onDarkMode = { darkMode = it },
-                onBack = { screen = Screen.Home },
+                onBack = { screen = Screen.HOME },
             )
         }
     }
@@ -176,4 +130,29 @@ fun HomeScreen(
     onSettings: () -> Unit,
 ) {
     Scaffold(
-        containerColor = MaterialTheme
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = { Text("AuraLink", fontWeight = FontWeight.Bold) },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+                actions = {
+                    IconButton(onClick = onSettings) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Card(
+                onClick = onServers,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+            ) {
+                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(server.flag, fontSize = 28.sp)
+                    Spacer(Modifier.
